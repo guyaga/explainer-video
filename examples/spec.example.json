@@ -1,0 +1,52 @@
+{
+  "_comment": "Master project spec — the single JSON the helper scripts read. Claude writes this from the interview. Paths are relative to the project folder. Copy into projects/<name>/spec.json and edit.",
+
+  "title": "What is an AI agent (HE, 90s)",
+  "format": "A",
+  "language": "he",
+  "dir": "rtl",
+  "lengthSec": 90,
+
+  "voiceId": "EXAVITQu4vr4xnSDxMaL",
+  "elevenModel": "eleven_v3",
+  "lead": 0.6,
+  "gap": 0.8,
+  "tail": 2.4,
+  "outDir": "projects/agent-he/audio",
+  "beats": [
+    { "id": "b1", "text": "<hook — lead with the payoff>" },
+    { "id": "b2", "text": "<idea 1>" },
+    { "id": "b3", "text": "<idea 2>" },
+    { "id": "b4", "text": "<idea 3>" },
+    { "id": "b5", "text": "<idea 4>" },
+    { "id": "b6", "text": "<payoff + end card line>" }
+  ],
+
+  "presenter": {
+    "_mode_help": "image = your own photo (needs assetId, uploaded once); avatar = a HeyGen stock avatar (needs avatarId).",
+    "mode": "image",
+    "assetId": "<heygen asset id of your uploaded photo — cached in config.json>",
+    "avatarId": ""
+  },
+
+  "narrationPath": "projects/agent-he/audio/narration.mp3",
+  "heygen": {
+    "outPath": "projects/agent-he/presenter.webm",
+    "aspectRatio": "16:9",
+    "resolution": "1080p",
+    "fit": "contain",
+    "outputFormat": "webm",
+    "expressiveness": "medium",
+    "motionPrompt": "subtle natural presenter gestures, calm and confident, minimal movement",
+    "title": "agent-he presenter"
+  },
+
+  "bgPath": "projects/agent-he/bg/out.mp4",
+  "presenterWebm": "projects/agent-he/presenter.webm",
+  "musicPath": "projects/agent-he/assets/music.mp3",
+  "logoPath": "",
+  "outPath": "projects/agent-he/final.mp4",
+  "totalDuration": 0,
+
+  "cropB": { "w": 600, "h": 1080, "x": 60, "y": 0 }
+}

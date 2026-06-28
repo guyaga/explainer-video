@@ -1,0 +1,162 @@
+<!doctype html>
+<!--
+  explainer-video — HyperFrames composition scaffold (Format A: presenter on the LEFT, content on the RIGHT).
+
+  HOW TO USE
+  1. Copy this file to <project>/bg/index.html.
+  2. Replace every {{TOKEN}} from your project's brand.tokens.json (run `node lib/brand.mjs`):
+       {{LANG}} {{DIR}} {{TEXT_ALIGN}} {{FONT_CSS_HREF}}
+       {{BG}} {{INK}} {{RED}} {{PAPER}} {{DIM}} {{DIM2}} {{LINE}} {{PANEL}} {{BD}}
+       {{FONT_DISPLAY}} {{FONT_BODY}} {{FONT_MONO}}
+     ({{DIR}}=rtl|ltr, {{TEXT_ALIGN}}=right for RTL / left for LTR.)
+  3. Fill the 6 scenes with your content; set each scene's data-start to its beat's sceneStart
+     (from audio/narration.json) and the matching const Sn below.
+  4. `node lib/localize-fonts.mjs <project>/bg "<fontCssUrl from brand.tokens.json>"`
+  5. `npx hyperframes lint` (expect 0/0) then `npx hyperframes render --quality high --fps 30`.
+
+  LAYOUT RULES (do not "fix"):
+  • RTL: content column uses align-items:flex-start (= the RIGHT edge in RTL). Rows use flex-direction:row
+    (first child sits on the right). Flow arrows point left "‹". Non-Latin text MUST use {{FONT_DISPLAY}}/{{FONT_BODY}}.
+  • LTR: same structure mirrors naturally; arrows point right "›". Use the Latin display/body fonts.
+  • Keep mono ({{FONT_MONO}}) for Latin labels & numbers only.
+-->
+<html lang="{{LANG}}">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="{{FONT_CSS_HREF}}" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      * { margin:0; padding:0; box-sizing:border-box; }
+      :root {
+        --bg:{{BG}}; --ink:{{INK}}; --red:{{RED}}; --paper:{{PAPER}};
+        --dim:{{DIM}}; --dim2:{{DIM2}}; --line:{{LINE}}; --panel:{{PANEL}}; --bd:{{BD}};
+      }
+      html, body { width:1920px; height:1080px; overflow:hidden; background:var(--bg); font-family:"{{FONT_BODY}}",sans-serif; }
+      #root { position:relative; width:1920px; height:1080px; }
+      .scene { position:absolute; inset:0; width:1920px; height:1080px; background:var(--bg); overflow:hidden; }
+      .grid { position:absolute; inset:0; background-image: repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px 160px), repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 160px); }
+      .divider { position:absolute; left:740px; top:0; width:2px; height:1080px; background:var(--red); opacity:0.22; }  /* presenter zone is x<740 */
+      .content { position:absolute; left:814px; top:0; width:1010px; height:100%; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:18px; direction:{{DIR}}; text-align:{{TEXT_ALIGN}}; }
+      .label { font-family:"{{FONT_MONO}}",monospace; font-weight:700; font-size:24px; letter-spacing:0.26em; color:var(--red); direction:ltr; }
+      .h1 { font-family:"{{FONT_DISPLAY}}",sans-serif; font-weight:900; font-size:74px; line-height:1.03; color:var(--ink); letter-spacing:-0.01em; }
+      .h1 .accent { color:var(--red); }
+      .def { font-family:"{{FONT_BODY}}",sans-serif; font-weight:500; font-size:30px; line-height:1.35; color:var(--dim); max-width:920px; margin-bottom:6px; }
+      .def .hi { color:var(--ink); font-weight:700; }
+      .note { font-family:"{{FONT_BODY}}",sans-serif; font-weight:500; font-size:25px; color:var(--dim2); direction:{{DIR}}; text-align:{{TEXT_ALIGN}}; }
+      .note .a { color:var(--red); font-weight:700; }
+      .caret { display:inline-block; width:26px; height:62px; margin-inline-start:10px; background:var(--red); vertical-align:middle; }
+      .viz { display:flex; flex-direction:column; align-items:flex-start; gap:16px; margin-top:8px; width:1010px; }
+      .vlabel { font-family:"{{FONT_MONO}}",monospace; font-size:18px; letter-spacing:0.2em; color:var(--red); direction:ltr; }
+
+      /* tag chips */
+      .tags { display:flex; flex-direction:row; gap:12px; flex-wrap:wrap; }
+      .tag { font-family:"{{FONT_DISPLAY}}",sans-serif; font-weight:700; font-size:24px; color:var(--ink); border:1px solid var(--bd); padding:8px 18px; }
+      .tag.red { color:var(--red); border-color:var(--red); }
+
+      /* node row (e.g. AI ≠ tools / AI → MCP → tools) */
+      .nrow { display:flex; flex-direction:row; align-items:center; gap:16px; }
+      .node { border:2px solid var(--red); padding:16px 22px; font-family:"{{FONT_DISPLAY}}",sans-serif; font-weight:900; font-size:30px; color:var(--ink); }
+      .node.alt { background:rgba(230,59,46,0.12); color:var(--red); }
+      .ghost { border:1px dashed var(--bd); padding:14px 18px; font-family:"{{FONT_BODY}}",sans-serif; font-weight:500; font-size:24px; color:var(--dim2); }
+      .conn { font-family:"{{FONT_MONO}}",monospace; font-size:24px; color:var(--dim2); }
+
+      /* step / loop flow (arrows point LEFT for RTL, RIGHT for LTR) */
+      .steps { display:flex; flex-direction:row; align-items:stretch; gap:14px; }
+      .step { border:1px solid var(--bd); padding:16px 20px; display:flex; flex-direction:column; gap:5px; }
+      .step.red { border-color:var(--red); }
+      .step .n { font-family:"{{FONT_MONO}}",monospace; font-size:18px; color:var(--red); letter-spacing:0.1em; direction:ltr; }
+      .step .t { font-family:"{{FONT_DISPLAY}}",sans-serif; font-weight:700; font-size:26px; color:var(--ink); }
+      .step.red .t { color:var(--red); }
+      .step .s { font-family:"{{FONT_BODY}}",sans-serif; font-weight:500; font-size:19px; color:var(--dim2); }
+      .sarrow { align-self:center; font-family:"{{FONT_MONO}}",monospace; font-size:24px; color:var(--dim2); }
+
+      /* card row (1–4 across) */
+      .cards3 { display:flex; flex-direction:row; gap:16px; }
+      .comp { border:1px solid var(--bd); border-inline-end:3px solid var(--red); padding:16px 20px; width:248px; display:flex; flex-direction:column; gap:5px; }
+      .comp .ct { font-family:"{{FONT_DISPLAY}}",sans-serif; font-weight:700; font-size:30px; color:var(--ink); }
+      .comp .cd { font-family:"{{FONT_BODY}}",sans-serif; font-weight:500; font-size:21px; color:var(--dim2); }
+
+      /* prediction bars (transform-origin matches the reading side) */
+      .pred { width:720px; display:flex; flex-direction:column; gap:14px; direction:{{DIR}}; }
+      .prow { display:flex; align-items:center; gap:16px; }
+      .pword { font-family:"{{FONT_DISPLAY}}",sans-serif; font-weight:700; font-size:28px; color:var(--ink); width:130px; text-align:{{TEXT_ALIGN}}; }
+      .pbar { height:24px; background:rgba(245,243,238,0.14); transform-origin:{{TEXT_ALIGN}} center; }
+      .prow.top .pbar { background:var(--red); } .prow.top .pword { color:var(--red); }
+      .pval { font-family:"{{FONT_MONO}}",monospace; font-size:20px; color:var(--dim); direction:ltr; }
+
+      /* big counter */
+      .count { font-family:"{{FONT_MONO}}",monospace; font-weight:700; font-size:140px; color:var(--paper); font-variant-numeric:tabular-nums; letter-spacing:-0.02em; }
+      .count .b { color:var(--red); }
+
+      /* end card */
+      .endcard { position:absolute; left:814px; top:0; width:1010px; height:100%; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:12px; direction:{{DIR}}; text-align:{{TEXT_ALIGN}}; }
+      .end-h { font-family:"{{FONT_DISPLAY}}",sans-serif; font-weight:900; font-size:100px; line-height:1.0; color:var(--ink); }
+      .end-h .accent { color:var(--red); }
+      .end-logo { height:58px; margin-top:24px; opacity:0.92; }  /* assets/logo.png — omit this <img> if you have no logo */
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="100" data-width="1920" data-height="1080">
+
+      <!-- 6 scenes. Each: <div class="scene clip" id="sN" data-start=".." data-duration=".." data-track-index="1|2">
+             <div class="grid"></div><div class="divider"></div>
+             <div class="content"> label / h1 / def / .viz(component) </div>
+           </div>
+           Last scene also holds <div class="endcard" id="sN-end" style="opacity:0"> … logo … </div> -->
+
+      <div class="scene clip" id="s1" data-start="0" data-duration="14" data-track-index="1">
+        <div class="grid"></div><div class="divider"></div>
+        <div class="content">
+          <div class="label">01 / TOPIC</div>
+          <div class="h1">Headline <span class="accent">word</span>?<span class="caret" id="s1-caret"></span></div>
+          <div class="def">One-line definition — <span class="hi">the core idea</span> in plain words.</div>
+          <div class="tags"><div class="tag red">tag</div><div class="tag">tag</div><div class="tag">tag</div></div>
+        </div>
+      </div>
+
+      <!-- …s2..s5 (pick a .viz component each: nrow / steps / cards3 / pred / count)… -->
+
+      <div class="scene clip" id="s6" data-start="80" data-duration="20" data-track-index="2">
+        <div class="grid"></div><div class="divider"></div>
+        <div class="content" id="s6-content">
+          <div class="label">06 / OUTRO</div>
+          <div class="h1">Closing <span class="accent">line</span></div>
+          <div class="viz"><div class="tags"><div class="tag red">A</div><div class="tag">B</div><div class="tag">C</div></div></div>
+        </div>
+        <div class="endcard" id="s6-end" style="opacity:0">
+          <div class="end-h">Line one.</div>
+          <div class="end-h">Line <span class="accent">two</span>.</div>
+          <img class="end-logo" src="assets/logo.png" alt="logo" />
+        </div>
+      </div>
+
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      const S1=0, S2=14, S3=28, S4=42, S5=60, S6=80;   // <-- set each to its scene's sceneStart from narration.json
+
+      // scene crossfades (entrance only; opaque scene bg covers the previous)
+      [["#s1",S1],["#s2",S2],["#s3",S3],["#s4",S4],["#s5",S5],["#s6",S6]].forEach(([sel,t]) =>
+        tl.from(sel,{opacity:0,duration:0.55,ease:"power2.out"},t));
+
+      // per scene: label slides in, h1 up, def up, viz staggers. Vary eases.
+      // tl.from("#s1 .label",{x:-40,opacity:0,duration:0.5,ease:"power3.out"},S1+0.5);
+      // tl.from("#s1 .h1",{y:60,opacity:0,duration:0.8,ease:"expo.out"},S1+0.7);
+      // tl.from("#s1 .def",{y:24,opacity:0,duration:0.6,ease:"power2.out"},S1+1.4);
+      // tl.from("#s1 .tags > div",{y:20,opacity:0,duration:0.45,ease:"back.out(1.5)",stagger:0.1},S1+2.0);
+      // caret blink (finite): tl.to("#s1-caret",{opacity:0,duration:0.45,repeat:11,yoyo:true,ease:"steps(1)"},S1+1.0);
+      // end card (LAST scene only):
+      // tl.to("#s6-content",{opacity:0,duration:0.6,ease:"power2.in"},S6+13);
+      // tl.to("#s6-end",{opacity:1,duration:0.8,ease:"power2.out"},S6+13.5);
+      // tl.from("#s6-end .end-h",{y:50,opacity:0,duration:0.7,ease:"expo.out",stagger:0.2},S6+13.7);
+      // tl.from("#s6-end .end-logo",{y:24,opacity:0,duration:0.6,ease:"power2.out"},S6+14.6);
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

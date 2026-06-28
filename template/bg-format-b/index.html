@@ -1,0 +1,103 @@
+<!doctype html>
+<!--
+  explainer-video — Format B scaffold (narrated screencast / tool walkthrough).
+  Presenter is composited on the LEFT by ffmpeg (crop=600:1080:60:0); this bg holds the RIGHT side:
+  a real, UNCROPPED screen capture in a fixed frame, a per-beat caption, an optional simulated cursor,
+  highlight box, and logo.
+
+  REPLACE {{TOKENS}} from brand.tokens.json:
+    {{LANG}} {{DIR}} {{TEXT_ALIGN}} {{FONT_CSS_HREF}} {{BG}} {{INK}} {{RED}} {{DIM}} {{FONT_DISPLAY}} {{FONT_MONO}}
+  Put each capture in assets/ (assets/shot1.png …) — COPY every referenced image into assets/ before
+  rendering, or that frame renders blank. Cross-fade shots at each beat's sceneStart (from narration.json).
+
+  PIXEL→CANVAS MAPPING for cursor/highlight over a contain-fitted screenshot:
+    node lib/capture.mjs <imgW> <imgH> <pixelX> <pixelY>   →  { cx, cy }   (do NOT forget the letterbox)
+-->
+<html lang="{{LANG}}">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="{{FONT_CSS_HREF}}" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      * { margin:0; padding:0; box-sizing:border-box; }
+      :root { --bg:{{BG}}; --ink:{{INK}}; --red:{{RED}}; --dim:{{DIM}}; }
+      html, body { width:1920px; height:1080px; overflow:hidden; background:var(--bg); }
+      #root { position:relative; width:1920px; height:1080px; }
+      .scene { position:absolute; inset:0; }
+      .divider { position:absolute; left:624px; top:0; width:2px; height:1080px; background:var(--red); opacity:0.20; }
+      .zlabel { position:absolute; left:656px; top:64px; font-family:"{{FONT_MONO}}",monospace; font-weight:700; font-size:22px; letter-spacing:0.24em; color:var(--red); direction:ltr; }
+
+      .frame { position:absolute; left:656px; top:138px; width:1208px; height:680px; overflow:hidden; background:rgba(0,0,0,0.25); border:1px solid rgba(245,243,238,0.10); }
+      .frame img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; opacity:0; }
+      /* scrolling clip: add class "sc" to override contain → tall image scrolls via gsap y */
+      .frame img.sc { inset:auto; top:0; left:0; width:100%; height:auto; object-fit:fill; }
+
+      .cap { position:absolute; left:656px; top:852px; width:1208px; font-family:"{{FONT_DISPLAY}}",sans-serif; font-weight:900; font-size:50px; line-height:1.1; color:var(--ink); direction:{{DIR}}; text-align:{{TEXT_ALIGN}}; opacity:0; }
+      .cap .a { color:var(--red); }
+
+      .hibox { position:absolute; border:3px solid var(--red); border-radius:8px; box-shadow:0 0 0 3px rgba(230,59,46,.22); z-index:5; opacity:0; }
+      .cursor { position:absolute; left:0; top:0; z-index:6; filter:drop-shadow(0 3px 4px rgba(0,0,0,.55)); }
+      .ripple { position:absolute; left:0; top:0; width:54px; height:54px; border:3px solid var(--red); border-radius:50%; z-index:5; opacity:0; }
+      .logo { position:absolute; right:44px; bottom:40px; height:46px; opacity:0.9; }  /* assets/logo.png — remove if none */
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="100" data-width="1920" data-height="1080">
+      <div class="scene">
+        <div class="divider"></div>
+        <div class="zlabel">LIVE / WALKTHROUGH</div>
+
+        <div class="frame">
+          <img id="f1" src="assets/shot1.png" alt="" />
+          <img id="f2" src="assets/shot2.png" alt="" />
+          <img id="f3" src="assets/shot3.png" alt="" />
+        </div>
+
+        <div class="cap" id="c1">Caption for <span class="a">beat one</span>.</div>
+        <div class="cap" id="c2">Caption for <span class="a">beat two</span>.</div>
+        <div class="cap" id="c3">Caption for <span class="a">beat three</span>.</div>
+
+        <div class="hibox" id="hibox" style="left:900px; top:300px; width:320px; height:120px;"></div>
+        <div class="ripple" id="rip"></div>
+        <svg class="cursor" id="cur" width="42" height="42" viewBox="0 0 24 24"><path d="M5 3 L5 21 L10 16 L13.4 23 L16 21.8 L12.6 15 L19 15 Z" fill="{{INK}}" stroke="#111" stroke-width="1.3" stroke-linejoin="round"/></svg>
+
+        <img class="logo" src="assets/logo.png" alt="logo" />
+      </div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      const S1=0.4, S2=30, S3=60;   // <-- each beat's sceneStart from narration.json
+
+      // shots: first one in immediately, then cross-fade at each sceneStart
+      gsap.set("#f1",{opacity:1});
+      const show=(sel,t)=>{ tl.to(sel,{opacity:1,duration:0.6,ease:"power2.out"},t); };
+      const hide=(sel,t)=>{ tl.to(sel,{opacity:0,duration:0.6,ease:"power2.in"},t); };
+      hide("#f1",S2); show("#f2",S2);
+      hide("#f2",S3); show("#f3",S3);
+
+      // captions swap with beats
+      tl.to("#c1",{opacity:1,duration:0.5},S1+0.3);
+      tl.to("#c1",{opacity:0,duration:0.4},S2-0.3); tl.to("#c2",{opacity:1,duration:0.5},S2+0.2);
+      tl.to("#c2",{opacity:0,duration:0.4},S3-0.3); tl.to("#c3",{opacity:1,duration:0.5},S3+0.2);
+
+      // simulated cursor + ripple (fire the click ~0.5s BEFORE a cross-fade so it appears to cause it)
+      gsap.set("#cur",{x:1500,y:760});
+      gsap.set("#rip",{xPercent:-50,yPercent:-50,opacity:0,scale:.2});
+      const moveTo=(x,y,t,d)=>tl.to("#cur",{x,y,duration:d||1,ease:"power2.inOut"},t);
+      const clickAt=(x,y,t)=>{ tl.set("#rip",{x:x+6,y:y+4,opacity:1,scale:.2},t); tl.to("#rip",{scale:1.7,opacity:0,duration:.55,ease:"power2.out"},t); };
+      // example: moveTo(1060,360,S2-1.4,1.0); clickAt(1060,360,S2-0.5);
+
+      // highlight box (call attention, then fade on the click)
+      // tl.to("#hibox",{opacity:1,duration:.4},S2+0.5);
+      // tl.to("#hibox",{scale:1.1,duration:.6,yoyo:true,repeat:4,ease:"sine.inOut",transformOrigin:"50% 50%"},S2+0.9);
+      // tl.to("#hibox",{opacity:0,duration:.3},S3-0.5);
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
