@@ -1,0 +1,32 @@
+{
+  "_help": "A 15-20 s Hebrew explainer, no presenter. Run from the skill folder: see SKILL.md section 3. Paths are relative to this file.",
+  "title": "What is an AI agent (HE, 18s)",
+  "mode": "explainer",
+  "language": "he",
+  "look": "clean",
+  "voiceId": "EXAVITQu4vr4xnSDxMaL",
+  "presenter": { "mode": "none" },
+  "musicPath": "",
+  "scenes": [
+    {
+      "id": "s1", "type": "title",
+      "say": "[warm] אז מה זה בעצם סוכן AI? זו תוכנה שמקבלת מטרה, ועובדת עליה לבד.",
+      "kicker": "הסבר בדקה", "title": "מה זה **סוכן AI**?", "sub": "תוכנה שמקבלת מטרה ועובדת עליה לבד"
+    },
+    {
+      "id": "s2", "type": "steps",
+      "say": "הוא מתכנן את הצעדים, משתמש בכלים כמו חיפוש ברשת, ובודק את התוצאה עד שהעבודה גמורה.",
+      "title": "איך הוא עובד",
+      "items": [
+        { "text": "מתכנן את הצעדים", "cue": "מתכנן" },
+        { "text": "משתמש בכלים", "cue": "בכלים" },
+        { "text": "בודק את התוצאה", "cue": "בודק" }
+      ]
+    },
+    {
+      "id": "s3", "type": "end",
+      "say": "וזה כל הסוד: מטרה אחת, והרבה צעדים קטנים.",
+      "title": "מטרה אחת, **הרבה צעדים קטנים**"
+    }
+  ]
+}

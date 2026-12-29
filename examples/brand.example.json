@@ -1,0 +1,7 @@
+{
+  "_help": "Copy to your project folder as brand.json when you don't use the brand-kit skill. Colours are hex. Fonts are Google Fonts names; rtl is used for Hebrew/Arabic.",
+  "name": "my-brand",
+  "colors": { "primary": "#111111", "accent": "#2B59FF", "secondary": "#F4F1EA", "text": "#F5F3EE" },
+  "typography": { "headline": "Inter", "body": "Inter", "rtl": "Heebo" },
+  "assets": { "logo": "logo.png" }
+}

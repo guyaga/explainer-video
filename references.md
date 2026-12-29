@@ -1,46 +1,51 @@
-# References — exact commands & snippets
+# References: exact commands and snippets
 
-`<skillDir>` = `~/.claude/skills/explainer-video`. `<ffmpeg>`/`<heygen>` = the paths the doctor cached in
-`config.json` (`tools.ffmpeg`, `tools.heygen`). The helper scripts read those automatically — you only
-need raw ffmpeg/heygen for the QA montage and fallbacks below.
+`SK` = `~/.claude/skills/explainer-video`. Tool paths the doctor found are cached in `config.json`.
+Every path in a `spec.json` is relative to that spec's folder.
 
-## Narration timeline
-`node lib/narrate.mjs <spec.json>` does TTS-per-beat → ffprobe measure → stitch (lead 0.6s, gaps 0.8s,
-tail 2.4s) and writes `audio/narration.json`:
+## Narration timeline (`lib/narrate.mjs`)
+Per scene: Eleven v4 with timestamps (through the ai-voice-audio skill when installed, otherwise the REST
+API), then joined with lead 0.5 s, gaps 0.6 s, tail 1.6 s (override with `lead`, `gap`, `tail` in spec).
+`audio/narration.json`:
 ```json
-{ "totalDuration": 92.4, "beats": [ { "id":"b1", "start":0.6, "duration":11.2, "sceneStart":0.4 }, … ] }
+{ "schema": "explainer-narration/2", "totalDuration": 21.48, "language": "he",
+  "beats": [ { "id": "s1", "start": 0.5, "duration": 6.19, "end": 6.69, "sceneStart": 0,
+               "words": [ { "text": "סוכן", "start": 1.62, "end": 1.98 } ] } ] }
 ```
-Use each beat's `sceneStart` for the matching scene's `data-start` and the `Sn` const in the bg timeline.
+Word times are on the film clock. Unchanged lines are re-used (`audio/lines/<id>.sig.json`).
 
-## HeyGen presenter (webm = native alpha; best key)
+## HeyGen presenter (`lib/heygen.mjs`)
 ```
-node lib/heygen.mjs run <spec.json>        # upload narration → create → poll → download presenter.webm
-# or step-by-step:
-node lib/heygen.mjs upload-image <photo>   # own-photo presenter → asset_id (cache in config.json + spec)
-node lib/heygen.mjs create  <spec.json>    # → { video_id }
-node lib/heygen.mjs status  <video_id>     # waiting → processing → completed (~5–8 min for webm/alpha)
-node lib/heygen.mjs download <video_id> <out.webm>
+node $SK/lib/heygen.mjs avatars                 # your own looks: id, name, engines
+node $SK/lib/heygen.mjs check <spec>            # payload + price, sends nothing
+node $SK/lib/heygen.mjs run <spec> --pay        # upload narration → create → wait → presenter.webm
+node $SK/lib/heygen.mjs resume <spec> <video_id>
 ```
-Stock avatars: `heygen avatar list` / `heygen avatar looks list` → set `presenter.mode:"avatar"`,
-`presenter.avatarId`. Payload shapes (built by `heygen.mjs`):
+Payload (POST /v3/videos, the CLI sends the same body with `heygen video create -d`):
 ```jsonc
-// own photo:  { "type":"image",  "image":{"type":"asset_id","asset_id":"…"}, "audio_asset_id":"…",
-//              "output_format":"webm", "aspect_ratio":"16:9", "resolution":"1080p", "fit":"contain",
-//              "expressiveness":"medium", "motion_prompt":"subtle natural gestures…" }
-// stock:      { "type":"avatar", "avatar_id":"…", "audio_asset_id":"…", "output_format":"webm", … }
+{ "type": "avatar", "avatar_id": "<member's look id>", "engine": { "type": "heygen-avatar-6" },
+  "audio_asset_id": "<uploaded narration>", "output_format": "webm", "aspect_ratio": "16:9", "resolution": "1080p" }
+// photo mode: { "type": "image", "image": { "type": "asset_id", "asset_id": "…" }, "output_format": "mp4", … }
 ```
+WebM = transparent cut-out (needs an avatar trained with matting). If refused, set `"heygen": {"outputFormat": "mp4"}`;
+the presenter is then shown in a framed box. Engines are tried newest first: heygen-avatar-6, avatar_v, avatar_iv
+(pin one with `"heygen": {"engine": "..."}`).
 
 ## HyperFrames background
 ```
-node lib/localize-fonts.mjs <project>/bg "<fontCssUrl>"   # inline fonts (Google links fail in the renderer)
-npx --yes hyperframes lint                                # expect 0/0  (Node ≥ 22)
-npx --yes hyperframes render --quality high --fps 30 --output <project>/bg/out.mp4
+node $SK/lib/build.mjs <spec> [--look clean|night|classroom|bold] [--draft]   # writes bg/index.html, local fonts + gsap
+npx --yes hyperframes lint <project>/bg          # 0 errors expected (structure warnings are fine)
+npx --yes hyperframes snapshot <project>/bg --at 2,6,10 --no-end -o <project>/snap
+npx --yes hyperframes render <project>/bg --quality looks --fps 30 --output <project>/bg/out.mp4
+node $SK/lib/previews.mjs he|en [outDir] [--brand]   # one still per look + a 2×2 sheet
 ```
+Google Fonts links fail inside the renderer, so `build.mjs` downloads the woff2 files (Hebrew subsets included).
+Brand order: `<project>/brand.json` → brand-kit active brand → `<skill>/brand.json` → the look's own colours.
 
-## Composite (handled by lib/composite.mjs)
-It transcodes webm→ProRes4444 (VP9 alpha is dropped by `overlay` in a filtergraph) then one pass:
-- **A:** `[bg][presenter]overlay=0:0` + logo bottom-right + narration(1.0) mixed with music(0.22, faded).
-- **B:** `[presenter]crop=600:1080:60:0` over the screen-capture bg + narration(1.0) + music(0.18).
+## Composite (`lib/composite.mjs`)
+- No presenter: background + narration (+ music looped and faded at `musicVolume`, default 0.2).
+- WebM presenter: transcoded to ProRes 4444 first (ffmpeg's overlay drops VP9 alpha), placed on the left.
+- MP4 / photo presenter: a framed box on the left.
 
 ## QA montage (6 frames)
 ```

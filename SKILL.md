@@ -1,138 +1,135 @@
 ---
 name: explainer-video
-description: Make a branded ~60–120s explainer video with the user's OWN AI presenter — powered by the HeyGen API (presenter), the Audio skill / ElevenLabs (narration + music), and HyperFrames (animated background), composited with ffmpeg. Brand-neutral and cross-platform. Interviews the user about design (their brand), content (the script), language, and length, then runs the pipeline. Two formats — (A) animated explainer for "what is X"; (B) screencast / tool walkthrough using real Playwright screen captures. Use when the user wants an explainer, a narrated branded reel, an episode, or a how-to walkthrough of a tool.
+description: Turn any topic into a short branded video - an explainer ("what is X"), an e-learning lesson (chapters, summary, quiz card, progress bar) or an onboarding video (step by step). Hebrew (full right-to-left, Hebrew fonts) or English. Narration with ElevenLabs Eleven v4 and word timestamps, so every title and step lands on the spoken word; four design looks to choose from (Clean Studio, Night Lab, Classroom, Bold Poster) in the member's brand colours; optional presenter with the member's own HeyGen avatar (Avatar 6); rendered with HyperFrames. Use when the user wants an explainer, a lesson or course video, an onboarding or how-to video, a training clip, or "a video that explains X", with or without a presenter. Format B makes a screen walkthrough of a real tool.
 allowed-tools: Read, Write, Edit, Bash, Glob
 ---
 
 # explainer-video
 
-Turn an idea into a branded **~60–120s, 16:9 explainer**: the user's own AI presenter, on-brand
-animated graphics (or a real product screencast), AI narration, a music bed, and their logo.
+Idea → script → narration with word timings → animated scenes in a chosen look → final 16:9 MP4.
+A presenter (the member's own HeyGen avatar) is optional; without one the video is fully animated.
 
-**Powered by:** the **HeyGen API** (presenter — [heygen-cli](https://github.com/heygen-com/heygen-cli)) ·
-the **Audio skill / ElevenLabs** (narration + optional music) ·
-**HyperFrames** (animated background — [hyperframes](https://github.com/heygen-com/hyperframes)) · **ffmpeg** (composite).
+`SK` = `~/.claude/skills/explainer-video` (Windows: `$HOME/.claude/skills/explainer-video`).
+All scripts are Node, no npm installs. Paths in a `spec.json` are relative to the spec's own folder.
 
-This is the brand-neutral, self-setup version of Guy's internal pipeline — it adapts to **the user's**
-brand, language, and presenter.
-
-> **Paid step warning:** HeyGen costs ~$0.05/sec (a 90s video ≈ $4.50). NEVER run a HeyGen render
-> without showing the user the script + estimated cost and getting an explicit "go".
-
-## 0. Preflight (once)
-
-Run the doctor and fix anything red before starting:
+## 0. Doctor (first time on a machine)
 
 ```bash
-node "<skillDir>/setup.mjs"
+node $SK/setup.mjs
 ```
+Checks Node 22, ffmpeg, HyperFrames (runs through npx), narration (the `ai-voice-audio` skill, or an
+ElevenLabs key), the optional HeyGen presenter and brand-kit. Relay its "Next step" lines word for word.
+Narration needs ElevenLabs (the ai-voice-audio skill with its CLI sign-in, or `ELEVENLABS_API_KEY`;
+the old `ELEVEN_API_KEY` works). HeyGen is only needed for a presenter.
 
-`<skillDir>` = `~/.claude/skills/explainer-video` (mac/Linux) or
-`%USERPROFILE%\.claude\skills\explainer-video` (Windows). It checks Node ≥22, the HeyGen CLI + auth,
-ffmpeg/ffprobe, `ELEVEN_API_KEY`, and reports brand-kit / Playwright status. It caches resolved tool
-paths into `config.json` so the pipeline scripts find them.
+## 1. Ask (short, in one message), then confirm
 
-## 1. Interview — the four decisions (do this conversationally, then confirm)
+1. **Kind**: explainer (what is X / why), **lesson** (chapters + summary + quiz) or **onboarding** (steps).
+2. **Topic and audience**, and the one thing the viewer should walk away with.
+3. **Language**: Hebrew or English (or another). Hebrew = RTL layout and Hebrew fonts automatically.
+4. **Length**: 15-30 s (3-4 scenes), 45-60 s (5-7), 90-120 s (8-12). About 2.3 spoken words a second.
+5. **Look**: show `$SK/looks/looks-he.jpg` or `looks-en.jpg` (the four looks side by side) and describe them:
 
-1. **Design (brand).** Run `node lib/brand.mjs <project>/brand.tokens.json <language>`. It resolves the
-   brand via **brand-kit → local cache → a one-time inline interview** and writes the color/font/logo
-   tokens + a `fontCssUrl`. If it asks for a brand, relay the questions. The brand re-skins the
-   template; **layout and proportions stay**.
-2. **Content.** What's the topic/message? Draft a **6-beat script** (hook → 4 ideas → payoff+end card),
-   ~90–120s, accessible, leads with the result. Show it for approval. (4 beats for ~60s, 6 for ~120s.)
-3. **Language.** Sets the ElevenLabs `language_code`, voice, and text direction (RTL for Hebrew/Arabic,
-   LTR otherwise — `brand.tokens.json` already encodes `dir`/`text_align`).
-4. **Length.** Target seconds → number of beats + pacing.
+| id | Look | Feel | Best for | Hebrew / English fonts |
+|---|---|---|---|---|
+| `clean` | Clean Studio | light, editorial, big bold type, thin rules | explainers, product, company | Heebo / Inter |
+| `night` | Night Lab | dark tech, fine grid, mono labels | AI and tech, developer onboarding | Rubik / Space Grotesk |
+| `classroom` | Classroom | warm paper, rounded cards, marker highlight | lessons, courses, quizzes | Assistant / Nunito |
+| `bold` | Bold Poster | colour blocks, huge type, hard cuts | social explainers, launches | Rubik / Archivo |
 
-Then pick the **format** (A animated / B screencast) and the **presenter**:
-- **Own photo** → upload once: `node lib/heygen.mjs upload-image <photo>` → save the `asset_id` to
-  `config.json` (`heygen.photoAvatarAssetId`) and the project `spec.json` (`presenter.assetId`). Reuse
-  it forever. Optionally make a clean cutout first with the `gpt2-image` / `nano-banano-pro` skill.
-- **HeyGen stock avatar** → `heygen avatar list` (or `looks list`), let the user choose, set
-  `presenter.mode:"avatar"` + `presenter.avatarId`.
+   To show the looks in the member's own colours: `node $SK/lib/previews.mjs he <project>/looks --brand`.
+6. **Brand**: if brand-kit is installed it is used automatically (colours, fonts, logo). If not, ask for
+   2-3 colours (hex), a logo file and fonts if they care, and save `<project>/brand.json` in the shape of
+   `$SK/examples/brand.example.json`. No brand at all: the look's own colours are used.
+7. **Presenter**: none (default) or their own HeyGen avatar. See section 5.
+8. **Voice**: a premade ElevenLabs voice (Sarah, George, Roger, Laura, Charlie) or their own clone id.
 
-Write everything into `projects/<name>/spec.json` (see `examples/spec.example.json`).
+## 2. Write the script and spec.json
 
-## 2. Pipeline
+Make `<project>/spec.json` (start from `$SK/examples/sample-he/spec.json` or `sample-lesson-en/spec.json`).
+One scene = one narration line (`say`) + what is on screen. Show the user the lines and get a yes before
+any audio is made. Rules for the words:
+- Lead with what the viewer gets. One idea per scene. Say what each thing *is* in plain words.
+- Screen text is shorter than the voice: a headline and up to 4 short items. Never paste the narration on screen.
+- `**word**` in screen text = accent colour (marker highlight in Classroom).
+- Optional audio tags at the start of a line: `[warm]`, `[excited]`, `[curious]`.
+- Each item can have a `cue`: a word from that scene's `say`. The item appears when the narrator says it.
+  Pick a distinctive word; Hebrew matching ignores nikud and punctuation, and matches inside words.
 
-All commands run from the skill dir; paths in `spec.json` are relative to where you run them (use a
-`projects/<name>/` folder).
+Scene types (`type`):
 
-**Narration** (per-beat — eleven_v3 rushes long text if given the whole script at once):
+| type | Fields | Use |
+|---|---|---|
+| `title` | `kicker`, `title`, `sub` | opening, hook |
+| `points` | `kicker`, `title`, `items[{text,cue}]` | 2-4 ideas, numbered |
+| `steps` | `title`, `items[{text,cue}]` | a process; flows in reading direction (right to left in Hebrew) |
+| `big` | `kicker`, `title` (a number or word), `sub` | one striking fact |
+| `chapter` | `title`, `number?` | lesson chapter card ("Chapter 1 of 3") |
+| `summary` | `title`, `items[]` | lesson recap with check marks |
+| `quiz` | `title` (question), `options[{text,correct}]`, `revealCue` | quiz card; the right answer lights up on `revealCue` |
+| `end` | `title`, `sub` | closing line + logo |
+
+`mode`: `explainer`, `lesson` (adds a progress bar along the bottom) or `onboarding`.
+Typical shapes: explainer = title, points/steps/big…, end. Lesson = title, chapter, points, chapter, points,
+summary, quiz, end. Onboarding = title, steps (one scene per stage), summary, end.
+
+## 3. Make it
+
 ```bash
-node lib/narrate.mjs projects/<name>/spec.json
+node $SK/lib/make.mjs <project>/spec.json            # narration → background → render → composite → check.jpg
 ```
-Writes `audio/narration.mp3` + `audio/narration.json` (measured beat **sceneStarts** — these drive the
-background timeline). Copy `totalDuration` into `spec.json`.
+Or step by step: `lib/narrate.mjs` (per-line Eleven v4 with timestamps → `audio/narration.mp3` +
+`audio/narration.json` with every word's time), `lib/build.mjs [--look id] [--draft]` (writes
+`bg/index.html`), `npx --yes hyperframes render <project>/bg --output <project>/bg/out.mp4`,
+`lib/composite.mjs`. A music bed: make one with the ai-voice-audio skill
+(`el.mjs music --instrumental --seconds N`), set `"musicPath"`; it loops and fades under the voice.
 
-**Background (Format A):** copy `template/composition.html` → `projects/<name>/bg/index.html`,
-substitute the `{{TOKENS}}` from `brand.tokens.json`, write the 6 scenes' content, and set each scene's
-`data-start` + the `Sn` consts to the `sceneStart`s from `narration.json`. Then:
-```bash
-node lib/localize-fonts.mjs projects/<name>/bg "<fontCssUrl from brand.tokens.json>"
-npx --yes hyperframes lint                       # expect 0 errors / 0 warnings  (needs Node ≥22)
-npx --yes hyperframes render --quality high --fps 30 --output projects/<name>/bg/out.mp4
-```
-(`template/bg-format-a/index.html` is a concrete, render-ready reference.)
+Free preview before spending on narration: `node $SK/lib/build.mjs <spec> --draft` then
+`npx --yes hyperframes snapshot <project>/bg --at 2,6,10`. Timing is estimated in draft mode.
 
-**Presenter (HeyGen — PAID, get approval first):**
-```bash
-node lib/heygen.mjs run projects/<name>/spec.json      # upload audio → create → poll → download webm
-```
-Run it with `run_in_background` (renders take ~5–8 min). Or step manually: `create` → `status` →
-`download`. `output_format:"webm"` gives a native alpha matte (best key).
+## 4. Check before showing the user
 
-**Composite:**
-```bash
-node lib/composite.mjs projects/<name>/spec.json       # transcodes webm→ProRes4444, overlays, mixes audio
-```
-Produces `projects/<name>/final.mp4`. Music: generate a bed with the **Audio skill** (ElevenLabs music)
-or let the user supply one; set `spec.musicPath` (omit for none). Logo from `brand.tokens.json` →
-`spec.logoPath` (omit for a text-only end card).
+Open `<project>/check.jpg` (6 frames) and look:
+- Hebrew: text right-aligned, steps run right to left, arrows point left, the question mark ends on the left.
+- No word cut off, nothing overlapping, no empty frame, items appear when their word is said.
+Fix a scene: edit `spec.json` and run `make.mjs` again. Only lines whose words, voice or model changed are
+narrated again (and paid for); unchanged lines are re-used.
+For finer changes, edit `bg/index.html` by hand (GSAP timeline at the bottom) and re-render.
 
-**Deliver** the final mp4 and a quick QA montage (6 frames):
-```bash
-for t in 6 20 34 50 67 84; do "<ffmpeg>" -y -ss $t -i projects/<name>/final.mp4 -frames:v 1 -vf scale=760:428 projects/<name>/qa_$t.png; done
-```
+## 5. Presenter: the member's own HeyGen avatar (optional, paid)
 
-## 3. Format B — screencast / tool walkthrough
+The avatar speaks the same narration track, so voice and lips match the film.
+1. Connect: `heygen auth login` (HeyGen CLI, recommended) or `HEYGEN_API_KEY`.
+2. Find their avatar: `node $SK/lib/heygen.mjs avatars` lists the looks they own. Use only the member's own
+   avatar. Put it in spec: `"presenter": { "mode": "avatar", "avatarId": "<their look id>" }`.
+   No avatar yet: they create one in HeyGen first, or use `{ "mode": "photo", "photo": "me.jpg" }`.
+3. Make the narration and background first (scenes leave the left side free for the presenter).
+4. `node $SK/lib/heygen.mjs check <spec>` prints the payload and the price (Avatar 6 at 1080p is about
+   $0.10 a second, so a 60 s video is about $6). Show it. Only after a clear yes:
+   `node $SK/lib/heygen.mjs run <spec> --pay` (5-10 minutes; run it in the background).
+   If it stops, `resume <spec> <video_id>` continues the same paid job; never submit twice.
+5. Then `make.mjs` again composites the presenter (transparent WebM cut-out on the left).
+If HeyGen refuses Avatar 6 for the account, the script tries the next engine (`avatar_v`, then `avatar_iv`)
+and says which one it used. Any narration change after this means a new paid presenter render.
 
-Same narration → HeyGen → composite pipeline, but the background is **real, uncropped screen captures**
-instead of HyperFrames graphics. Set `spec.format:"B"`.
+## 6. Format B: screen walkthrough of a real tool
 
-- Capture with the **Playwright MCP**: `browser_resize` 1920×1080 → `browser_navigate` →
-  `browser_take_screenshot {filename, fullPage?}`. Public pages only unless the user logs into the
-  Playwright browser. **Never upload the user's own captures to an external service** — they are theirs.
-- Build the bg from `template/bg-format-b/index.html`: drop captures into `bg/assets/`, cross-fade them
-  at each `sceneStart`, one red-accent caption per beat. **Copy every referenced image into `bg/assets/`
-  before rendering** (a missing image renders a blank frame; lint still passes).
-- Simulated cursor / highlight box / scrolling clip snippets are wired in the template. Map screenshot
-  pixels to canvas coords (accounting for the letterbox) with:
-  `node lib/capture.mjs <imgW> <imgH> <pixelX> <pixelY>`.
-- The presenter is composited as a left figure (`crop=600:1080:60:0`) automatically by `composite.mjs`.
+Background = real, uncropped screen captures instead of drawn scenes. Capture with the Playwright MCP
+(1920×1080), build from `$SK/template/bg-format-b/index.html` (cross-fade a capture per line, one caption
+per line, simulated cursor and highlight box), render with HyperFrames, then `lib/composite.mjs` with
+`"presenterPath"` if there is a presenter. Copy every image into `bg/assets/` before rendering (a missing
+image renders blank). Never upload the member's private captures anywhere. Details: `references.md`.
 
-## Gotchas (each cost a real debugging cycle)
+## Costs
 
-- **Get approval before any HeyGen render.** It's the only metered cost and any wording change forces a
-  full re-render (lip-sync) → re-stitch → re-time bg → re-composite. Lock the script first.
-- **Non-Latin text MUST use the brand's display/body font** (e.g. Rubik for Hebrew). Mono fonts are
-  Latin-only → ugly fallback. Keep mono for Latin labels/numbers.
-- **RTL flexbox:** in an RTL column, `align-items:flex-start` = the RIGHT edge (don't "fix" it). Rows
-  use `flex-direction:row` so the first child sits on the right; flow arrows point left `‹`.
-- **VP9 alpha** is dropped by ffmpeg's `overlay` inside a filtergraph → presenter vanishes.
-  `composite.mjs` transcodes webm→ProRes4444 first to avoid this — don't bypass it.
-- **webm needs a matting-capable avatar.** Most photo-avatars and many stock avatars support it; if a
-  stock avatar rejects `webm`, fall back to `mp4` + a solid `background` color and key it out (sample
-  the real rendered pixel first — HeyGen may shift a requested `#FF00FF` to `#E900F5`).
-- **Payload must be BOM-free** (Go's JSON parser rejects a BOM) — `heygen.mjs` writes it correctly.
-- **Pronunciation:** eleven_v3 garbles some words — prefer plain wording; regenerate just that beat.
-- **Node 22 for HyperFrames.** If the system Node is older, `setup.mjs` flags it; set `tools.node22` in
-  `config.json` or prepend a Node 22 to PATH for the `npx hyperframes` calls.
+Narration (Eleven v4) about $0.08 per 1,000 characters: a 60 s script is about $0.07. Music bed about
+$0.15 a minute (paid ElevenLabs plan). HyperFrames renders locally, free. HeyGen presenter about
+$0.10 a second, optional.
 
 ## Files
-- `setup.mjs` — cross-platform doctor.
-- `lib/brand.mjs` — resolve brand → tokens + fontCssUrl. `lib/narrate.mjs` — per-beat TTS + stitch.
-  `lib/heygen.mjs` — presenter (image or avatar). `lib/composite.mjs` — final mp4 (A or B).
-  `lib/localize-fonts.mjs` — inline fonts. `lib/capture.mjs` — Format B pixel→canvas mapping.
-- `template/composition.html` — token-driven component library. `template/bg-format-a|b/` — starters.
-- `examples/spec.example.json` — the master project spec. `references.md` — exact ffmpeg/HeyGen commands.
+
+`setup.mjs` doctor · `lib/make.mjs` whole pipeline · `lib/narrate.mjs` Eleven v4 per line + word timings ·
+`lib/build.mjs` scenes → HyperFrames page · `lib/looks.mjs` the four looks · `lib/previews.mjs` look previews ·
+`lib/heygen.mjs` presenter · `lib/composite.mjs` final mix · `lib/brand*.mjs` brand-kit / brand.json ·
+`examples/` sample specs · `looks/` preview frames · `template/` hand-built and Format B templates ·
+`references.md` exact commands.

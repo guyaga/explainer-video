@@ -1,0 +1,17 @@
+{
+  "_help": "An e-learning lesson skeleton: chapters, a summary and a quiz card. English, no presenter.",
+  "title": "Prompting basics, lesson 1",
+  "mode": "lesson",
+  "language": "en",
+  "look": "classroom",
+  "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+  "presenter": { "mode": "none" },
+  "scenes": [
+    { "id": "s1", "type": "title", "say": "[warm] Welcome to lesson one. Today you'll write prompts that actually work.", "kicker": "Lesson 1", "title": "Prompts that **work**", "sub": "Three habits, five minutes" },
+    { "id": "s2", "type": "chapter", "say": "Chapter one: say what you want, not what you don't.", "title": "Say what you want" },
+    { "id": "s3", "type": "points", "say": "Name the goal, give one example, and set the format of the answer.", "title": "Every good prompt has", "items": [ { "text": "A clear **goal**", "cue": "goal" }, { "text": "One **example**", "cue": "example" }, { "text": "The answer's **format**", "cue": "format" } ] },
+    { "id": "s4", "type": "summary", "say": "To sum up: goal, example, format.", "title": "Remember three things", "items": [ { "text": "Goal", "cue": "goal" }, { "text": "Example", "cue": "example" }, { "text": "Format", "cue": "format" } ] },
+    { "id": "s5", "type": "quiz", "say": "Quick check. Which one is missing from this prompt? Think... it's the format.", "title": "\"Write about dogs.\" What is missing?", "revealCue": "format", "options": [ { "text": "A topic" }, { "text": "The format", "correct": true }, { "text": "A language" }, { "text": "Nothing" } ] },
+    { "id": "s6", "type": "end", "say": "That's it for lesson one. See you in the next one.", "title": "See you in **lesson 2**" }
+  ]
+}

@@ -2,17 +2,16 @@ node_modules/
 *.log
 .DS_Store
 .env
-
-# per-machine config (resolved tool paths, cached HeyGen asset ids) — never commit
 config.json
-
-# per-user brand cache (only when brand-kit isn't installed)
 brand.json
-
-# generated video projects
 projects/
 out/
 *.webm
 *.mov
 *.mp4
 *.mp3
+*.wav
+*.timings.json
+examples/*/bg/
+examples/*/audio/
+examples/*/check.jpg

@@ -1,102 +1,68 @@
 #!/usr/bin/env node
-// Cross-platform doctor for the explainer-video skill.
-// Checks every dependency, prints the exact install command for YOUR OS for anything missing,
-// and caches resolved tool paths to config.json. Re-run until everything is green.
-import { run, resolveTools, IS_WIN, nodeMajor } from "./lib/env.mjs";
+// explainer-video doctor: checks what is installed and connected, prints the next step in plain words,
+// and caches tool paths in config.json. Free to run. Re-run until the "Next step" list is empty.
+import { run, resolveTools, IS_WIN, nodeMajor, hyperframes } from "./lib/env.mjs";
 import { readConfig, writeConfig, CONFIG_PATH } from "./lib/config.mjs";
 import { brandKitInstalled } from "./lib/brand-source.mjs";
+import { voiceSkillInstalled } from "./lib/narrate.mjs";
+import { elevenKey, heygenKey } from "./lib/keys.mjs";
 
 const OS = process.platform === "darwin" ? "mac" : IS_WIN ? "win" : "linux";
-const C = { g: "\x1b[32m", r: "\x1b[31m", y: "\x1b[33m", d: "\x1b[2m", b: "\x1b[1m", x: "\x1b[0m" };
-const ok = (s) => `${C.g}✓${C.x} ${s}`;
-const bad = (s) => `${C.r}✗${C.x} ${s}`;
-const warn = (s) => `${C.y}•${C.x} ${s}`;
-const hint = (lines) => lines.forEach((l) => console.log(`    ${C.d}${l}${C.x}`));
+const ok = (s) => console.log(`  ✓ ${s}`);
+const no = (s) => console.log(`  ✗ ${s}`);
+const opt = (s) => console.log(`  • ${s}`);
+const next = [];
 
-console.log(`\n${C.b}explainer-video — setup doctor${C.x}  ${C.d}(${OS})${C.x}\n`);
-
+console.log(`\nexplainer-video doctor (${OS})\n`);
 const cfg = readConfig();
 const tools = resolveTools(cfg);
-let blocking = 0;
 
-// 1. Node >= 22 (HyperFrames renders the background)
+// Node 22 (HyperFrames)
+if (tools.node22.found) ok(`Node ${tools.node22.major}`);
+else {
+  no(`Node 22 or newer is needed for HyperFrames (you have ${nodeMajor()})`);
+  next.push(OS === "mac" ? "brew install node@22" : OS === "win" ? "winget install OpenJS.NodeJS.LTS   (then open a new terminal)" : "nvm install 22 && nvm use 22");
+}
+
+// ffmpeg
+if (tools.ffmpeg.found && tools.ffprobe.found) ok("ffmpeg + ffprobe");
+else {
+  no("ffmpeg not found (joins the narration and makes the final film)");
+  next.push(OS === "mac" ? "brew install ffmpeg" : OS === "win" ? "winget install Gyan.FFmpeg   (then open a new terminal)" : "sudo apt install ffmpeg");
+}
+
+// HyperFrames (renders the animated background; runs through npx, no install needed)
 if (tools.node22.found) {
-  console.log(ok(`Node ${tools.node22.major} for HyperFrames  ${C.d}(${tools.node22.source})${C.x}`));
-} else {
-  blocking++;
-  console.log(bad(`Node ≥ 22 not found (running ${nodeMajor()})  — HyperFrames needs it`));
-  hint(
-    OS === "mac"
-      ? ["brew install node@22   # or:  nvm install 22 && nvm use 22"]
-      : OS === "win"
-      ? ["winget install OpenJS.NodeJS   # then reopen the terminal", "or use nvm-windows, then: nvm install 22 && nvm use 22"]
-      : ["nvm install 22 && nvm use 22   # or your distro's nodejs 22 package"]
-  );
-  hint(["If you keep Node 22 in a custom location, set tools.node22 in config.json to its full path."]);
+  const hf = hyperframes(["--version"]);
+  if (hf.ok) ok(`HyperFrames ${hf.stdout.trim().split(/\s+/).pop()} (renders the background)`);
+  else { no("HyperFrames could not start"); next.push("Check your internet connection, then run: npx --yes hyperframes doctor"); }
 }
 
-// 2. HeyGen CLI + auth (the presenter — paid)
-if (tools.heygen.found) {
-  const auth = run(tools.heygen.path, ["auth", "status"]);
-  if (auth.ok) {
-    console.log(ok(`HeyGen CLI + authenticated  ${C.d}(${tools.heygen.source})${C.x}`));
-  } else {
-    blocking++;
-    console.log(bad("HeyGen CLI found but NOT authenticated"));
-    hint(['heygen auth login              # interactive', "or: set HEYGEN_API_KEY=…  (key from app.heygen.com/settings/api)"]);
-  }
-} else {
-  blocking++;
-  console.log(bad("HeyGen CLI not found"));
-  hint(
-    OS === "win"
-      ? ["Download the Windows binary from https://github.com/heygen-com/heygen-cli", "put heygen.exe on your PATH (e.g. ~/bin), then: heygen auth login"]
-      : ["curl -fsSL https://static.heygen.ai/cli/install.sh | bash", "then: heygen auth login   (key from app.heygen.com/settings/api)"]
-  );
+// Narration: the ai-voice-audio skill (CLI or key) or a key here
+const ek = elevenKey();
+if (voiceSkillInstalled()) ok("ai-voice-audio skill found: narration goes through it (ElevenLabs CLI or key)");
+else if (ek.key) ok(`ElevenLabs key found (${ek.source}) for narration`);
+else {
+  no("No narration route yet (ElevenLabs)");
+  next.push("Install the voice skill (recommended), paste into Claude Code:");
+  next.push("  Install the ai-voice-audio skill: clone https://github.com/guyaga/10d10s-day05-voice-audio into ~/.claude/skills/ai-voice-audio and run its doctor.");
+  next.push(`  Or set a key: ${OS === "win" ? 'setx ELEVENLABS_API_KEY "your-key"' : 'export ELEVENLABS_API_KEY="your-key"'}  (elevenlabs.io → Developers → API keys)`);
 }
 
-// 3. ffmpeg + ffprobe (narration stitch + final composite)
-if (tools.ffmpeg.found && tools.ffprobe.found) {
-  console.log(ok(`ffmpeg + ffprobe  ${C.d}(${tools.ffmpeg.source})${C.x}`));
-} else {
-  blocking++;
-  console.log(bad(`ffmpeg${tools.ffprobe.found ? "" : "/ffprobe"} not found`));
-  hint(
-    OS === "mac"
-      ? ["brew install ffmpeg"]
-      : OS === "win"
-      ? ["winget install Gyan.FFmpeg   # then reopen the terminal", "or unzip a static build and set tools.ffmpeg / tools.ffprobe in config.json"]
-      : ["sudo apt install ffmpeg   # or your distro's package"]
-  );
+// Presenter (optional, paid): HeyGen CLI or key
+const hg = tools.heygen.found ? run(tools.heygen.path, ["auth", "status"]).ok : false;
+if (hg) ok("HeyGen CLI signed in (optional presenter)");
+else if (heygenKey().key) ok("HEYGEN_API_KEY found (optional presenter)");
+else {
+  opt("No HeyGen presenter set up. That's fine: videos work without one.");
+  console.log(`      For your own avatar on screen: ${tools.heygen.found ? "heygen auth login" : OS === "win" ? "get the HeyGen CLI from github.com/heygen-com/heygen-cli, then: heygen auth login" : "curl -fsSL https://static.heygen.ai/cli/install.sh | bash && heygen auth login"}`);
+  console.log("      or set HEYGEN_API_KEY (app.heygen.com → Settings → API).");
 }
 
-// 4. ElevenLabs key (narration — the Audio skill)
-if (process.env.ELEVEN_API_KEY) {
-  console.log(ok("ELEVEN_API_KEY set (narration)"));
-} else {
-  blocking++;
-  console.log(bad("ELEVEN_API_KEY not set (narration)"));
-  hint(
-    OS === "win"
-      ? ['$env:ELEVEN_API_KEY="…"     # this session', 'setx ELEVEN_API_KEY "…"      # persist, then reopen the terminal']
-      : ["export ELEVEN_API_KEY=…      # add to ~/.zshrc or ~/.bashrc to persist"]
-  );
-  hint(["Key: elevenlabs.io → Profile → API key. This is the same key the course Audio skill uses."]);
-}
+// Brand
+if (brandKitInstalled()) ok("brand-kit found: your active brand is used automatically");
+else opt("No brand-kit. Claude will ask for your colours and logo once (or install https://github.com/guyaga/brand-kit).");
 
-// 5. Playwright MCP (Format B only — optional, configured in Claude Code, not here)
-console.log(warn("Playwright MCP — only needed for Format B (tool walkthroughs)."));
-hint(["Configured inside Claude Code as an MCP server, not by this script. Skip it for Format A."]);
-
-// 6. brand-kit (optional but recommended)
-if (brandKitInstalled()) {
-  console.log(ok("brand-kit detected — your active brand will be used automatically"));
-} else {
-  console.log(warn("brand-kit not installed — the skill will ask for your brand once and cache it"));
-  hint(["For a shared brand across skills: https://github.com/guyaga/brand-kit"]);
-}
-
-// Cache resolved tool paths so the pipeline scripts find them without re-probing.
 cfg.tools.ffmpeg = tools.ffmpeg.path || cfg.tools.ffmpeg;
 cfg.tools.ffprobe = tools.ffprobe.path || cfg.tools.ffprobe;
 cfg.tools.heygen = tools.heygen.path || cfg.tools.heygen;
@@ -104,10 +70,10 @@ cfg.tools.node22 = tools.node22.path || cfg.tools.node22;
 writeConfig(cfg);
 
 console.log("");
-if (blocking === 0) {
-  console.log(`${C.g}${C.b}All set.${C.x} Ask Claude: "use the explainer-video skill to make a 90s explainer about …"`);
-} else {
-  console.log(`${C.y}${C.b}${blocking} thing(s) to fix above.${C.x} Install them, then run ${C.b}node setup.mjs${C.x} again.`);
+if (next.length) {
+  console.log("Next step:");
+  for (const l of next) console.log("  " + l);
+  console.log(`\nThen run this doctor again.  (config: ${CONFIG_PATH})\n`);
+  process.exit(1);
 }
-console.log(`${C.d}config: ${CONFIG_PATH}${C.x}\n`);
-process.exit(blocking === 0 ? 0 : 1);
+console.log('All set. Ask Claude: "make a 30-second explainer about ... in Hebrew" (or English).\n');
