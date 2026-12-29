@@ -4,8 +4,8 @@
 Every path in a `spec.json` is relative to that spec's folder.
 
 ## Narration timeline (`lib/narrate.mjs`)
-Per scene: Eleven v4 with timestamps (through the ai-voice-audio skill when installed, otherwise the REST
-API), then joined with lead 0.5 s, gaps 0.6 s, tail 1.6 s (override with `lead`, `gap`, `tail` in spec).
+Per scene: Eleven v4 with timestamps (the official ElevenLabs CLI first, then the ai-voice-audio skill, then the
+REST API), then joined with lead 0.5 s, gaps 0.6 s, tail 1.6 s (override with `lead`, `gap`, `tail` in spec).
 `audio/narration.json`:
 ```json
 { "schema": "explainer-narration/2", "totalDuration": 21.48, "language": "he",
@@ -14,44 +14,41 @@ API), then joined with lead 0.5 s, gaps 0.6 s, tail 1.6 s (override with `lead`,
 ```
 Word times are on the film clock. Unchanged lines are re-used (`audio/lines/<id>.sig.json`).
 
-## HeyGen presenter (`lib/heygen.mjs`)
-```
-node $SK/lib/heygen.mjs avatars                 # your own looks: id, name, engines
-node $SK/lib/heygen.mjs check <spec>            # payload + price, sends nothing
-node $SK/lib/heygen.mjs run <spec> --pay        # upload narration → create → wait → presenter.webm
-node $SK/lib/heygen.mjs resume <spec> <video_id>
-```
-Payload (POST /v3/videos, the CLI sends the same body with `heygen video create -d`):
+## Presenter (both routes)
+See `references/presenter.md`: route B (`lib/presenter.mjs`, invented presenter, Nano Banana 3 + Happy Wan on fal)
+and route A (`lib/heygen.mjs`, the member's own HeyGen avatar). Both write `presenter.webm` + `presenter/meta.json`.
+HeyGen payload (POST /v3/videos, the CLI sends the same body with `heygen video create -d`):
 ```jsonc
 { "type": "avatar", "avatar_id": "<member's look id>", "engine": { "type": "heygen-avatar-6" },
   "audio_asset_id": "<uploaded narration>", "output_format": "webm", "aspect_ratio": "16:9", "resolution": "1080p" }
-// photo mode: { "type": "image", "image": { "type": "asset_id", "asset_id": "…" }, "output_format": "mp4", … }
 ```
-WebM = transparent cut-out (needs an avatar trained with matting). If refused, set `"heygen": {"outputFormat": "mp4"}`;
-the presenter is then shown in a framed box. Engines are tried newest first: heygen-avatar-6, avatar_v, avatar_iv
-(pin one with `"heygen": {"engine": "..."}`).
+Engines are tried newest first: heygen-avatar-6, avatar_v, avatar_iv (pin one with `"heygen": {"engine": "..."}`).
 
-## HyperFrames background
+## HyperFrames page
 ```
-node $SK/lib/build.mjs <spec> [--look clean|night|classroom|bold] [--draft]   # writes bg/index.html, local fonts + gsap
-npx --yes hyperframes lint <project>/bg          # 0 errors expected (structure warnings are fine)
+node $SK/lib/build.mjs <spec> [--look studio|workbook|poster|blueprint] [--draft] [--from S --to S] [--out dir]
 npx --yes hyperframes snapshot <project>/bg --at 2,6,10 --no-end -o <project>/snap
-npx --yes hyperframes render <project>/bg --quality looks --fps 30 --output <project>/bg/out.mp4
-node $SK/lib/previews.mjs he|en [outDir] [--brand]   # one still per look + a 2×2 sheet
+npx --yes hyperframes render <project>/bg --quality high --fps 30 --output <project>/bg/out.mp4
+node $SK/lib/previews.mjs he|en [outDir] [--brand] [--frame side|full|bubble|off|none]
 ```
+The presenter video sits inside the page (`<video class="clip" muted>` in an untimed wrapper that GSAP moves),
+so HyperFrames renders its transparency directly. Old look names still work: clean → studio, classroom → workbook,
+bold → poster, night → blueprint. Look specs: `references/looks/<id>.md`.
 Google Fonts links fail inside the renderer, so `build.mjs` downloads the woff2 files (Hebrew subsets included).
 Brand order: `<project>/brand.json` → brand-kit active brand → `<skill>/brand.json` → the look's own colours.
 
-## Composite (`lib/composite.mjs`)
-- No presenter: background + narration (+ music looped and faded at `musicVolume`, default 0.2).
-- WebM presenter: transcoded to ProRes 4444 first (ffmpeg's overlay drops VP9 alpha), placed on the left.
-- MP4 / photo presenter: a framed box on the left.
+## Music (`lib/music.mjs`)
+`node $SK/lib/music.mjs <spec> ["prompt"]` → ElevenLabs Music (`music_v2_5`, instrumental) to the film's length,
+prompt from the look. CLI first (`elevenlabs music compose`), REST fallback. Sets `"musicPath": "music.mp3"`.
 
-## QA montage (6 frames)
-```
-for t in 6 20 34 50 67 84; do <ffmpeg> -y -ss $t -i <project>/final.mp4 -frames:v 1 -vf scale=760:428 f_$t.png; done
-# then hstack/vstack the frames (avoid tile/xstack — they flake on odd inputs).
-```
+## Mix and master (`lib/composite.mjs`)
+Narration is the only voice. Music loops, fades, and ducks under the voice with a sidechain compressor
+(`musicVolume`, default 0.5 before ducking). Two-pass loudnorm to -15 LUFS, true peak -1.5 dBTP (`"loudness"` in spec).
+
+## Checks (`lib/qa.mjs`)
+`node $SK/lib/qa.mjs <spec> [--video final.mp4] [--gemini]` → `qa/<name>.sheet.jpg` (two frames per scene, labelled),
+loudness, lip sync per line, and with `--gemini` one Gemini Helium pass (`qa/<name>.gemini.json`).
+Gemini's notes are leads: check each on the frames (in our test it called a correctly placed RTL dash wrong).
 
 ## Fallback: mp4 + color key (only if a stock avatar can't do webm/matting)
 Set `heygen.outputFormat:"mp4"` and add a solid `background`. HeyGen may render a requested `#FF00FF` as

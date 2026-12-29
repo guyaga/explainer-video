@@ -1,11 +1,11 @@
 {
-  "_help": "A 15-20 s Hebrew explainer, no presenter. Run from the skill folder: see SKILL.md section 3. Paths are relative to this file.",
+  "_help": "A 15-20 s Hebrew explainer with an invented presenter (route B; set presenter mode 'none' for none). Run from the skill folder: see SKILL.md section 3. Paths are relative to this file.",
   "title": "What is an AI agent (HE, 18s)",
   "mode": "explainer",
   "language": "he",
-  "look": "clean",
+  "look": "studio",
   "voiceId": "EXAVITQu4vr4xnSDxMaL",
-  "presenter": { "mode": "none" },
+  "presenter": { "mode": "invented" },
   "musicPath": "",
   "scenes": [
     {

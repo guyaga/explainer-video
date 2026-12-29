@@ -1,11 +1,11 @@
 {
-  "_help": "An e-learning lesson skeleton: chapters, a summary and a quiz card. English, no presenter.",
+  "_help": "An e-learning lesson skeleton: chapters, a summary and a quiz card. English with an invented presenter (route B; set presenter mode 'none' for none).",
   "title": "Prompting basics, lesson 1",
   "mode": "lesson",
   "language": "en",
-  "look": "classroom",
+  "look": "workbook",
   "voiceId": "JBFqnCBsd6RMkjVDRZzb",
-  "presenter": { "mode": "none" },
+  "presenter": { "mode": "invented" },
   "scenes": [
     { "id": "s1", "type": "title", "say": "[warm] Welcome to lesson one. Today you'll write prompts that actually work.", "kicker": "Lesson 1", "title": "Prompts that **work**", "sub": "Three habits, five minutes" },
     { "id": "s2", "type": "chapter", "say": "Chapter one: say what you want, not what you don't.", "title": "Say what you want" },

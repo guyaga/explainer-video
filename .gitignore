@@ -15,3 +15,6 @@ out/
 examples/*/bg/
 examples/*/audio/
 examples/*/check.jpg
+presenter/
+qa/
+bg-*/
