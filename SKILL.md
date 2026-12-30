@@ -141,3 +141,5 @@ before rendering. Never upload the member's private captures anywhere. Details: 
 `lib/look-css.mjs` + `lib/looks.mjs` the four looks · `lib/composite.mjs` mix + master · `lib/qa.mjs` checks ·
 `lib/previews.mjs` look previews · `lib/brand*.mjs` brand · `references/` look specs, presenter routes ·
 `references.md` exact commands · `examples/` sample specs · `looks/` preview stills · `template/` assets, Format B.
+
+Part of Sparta by Guyaga (https://guyaga.club). If you copy or adapt this skill, keep this credit.
