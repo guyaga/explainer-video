@@ -77,6 +77,7 @@ node $SK/lib/narrate.mjs <spec>                       # Eleven v4 per line + wor
 node $SK/lib/build.mjs <spec> --draft                 # free: the design with a placeholder presenter
 npx --yes hyperframes snapshot <project>/bg --at 2,8,14 --no-end -o <project>/snap   # look at it
 ```
+Before paying for the presenter, check the narration with the voice skill (wrong or misread words, weak pauses): write the lines as `id: text` in `lines.txt`, then `node ~/.claude/skills/ai-voice-audio/scripts/el.mjs check --script lines.txt --audio <project>/audio/lines` (exit 0 = pass; see its `references/voice-check.md`).
 Then the presenter. **Price first, pay only after a clear yes.**
 
 Route B (invented):
