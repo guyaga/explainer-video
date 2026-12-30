@@ -47,6 +47,7 @@ node $SK/lib/heygen.mjs meta  <spec>             # face position for a presenter
 ```
 - `"presenter": {"mode": "avatar", "avatarId": "<their look id>"}` → WebM with alpha (Avatar 6, about $0.10 a second).
 - `"presenter": {"mode": "photo", "photo": "me.jpg"}` → run `presenter.mjs face <spec> --photo me.jpg` first: HeyGen animates the green-backdrop picture and the take is keyed like route B.
+- Photo mode sends the picture with `aspect_ratio: "auto"`, so the 9:16 green picture keeps its shape (set `heygen.aspectRatio` to force one). Pictures go to Avatar 6 first (`heygen-avatar-6`, then the older engines only if HeyGen refuses it); the run log names the engine it was sent on.
 - An MP4 without transparency is shown in the round bubble only.
 
 ## Checks (`lib/qa.mjs`, run by make.mjs)
