@@ -22,6 +22,7 @@ Four designed looks, each with its own type system for Hebrew and English, and y
 - **Cost:** for 30 s: about $3.40 with the invented presenter (lip-sync $0.10 a second list price, plus narration about $0.05, music about $0.15, picture $0.05); about $0.10 a second with a HeyGen avatar; under $0.25 with no presenter. Rendering is free. You see the price before anything is paid.
 - **Time:** a 30 second video in roughly 20-40 minutes, including script approval, presenter lip-sync and the local render.
 - **Works with:** ai-voice-audio (narration), brand-kit, happy-wan, nano-banano-pro.
+- **Voice check:** before the paid presenter, the voice is heard back and compared with the script (the shared Sparta voice check): a table of written / heard / fix, retakes of only the failing lines, and fixes saved to your pronunciation list for next time. Uses your ElevenLabs key (Scribe) or your Gemini key, under $0.01 a film.
 - **Install:** Members: copy the install prompt from the skill's page at guyaga.club. Or by hand: `git clone https://github.com/guyaga/explainer-video ~/.claude/skills/explainer-video`
 
 ## Install
