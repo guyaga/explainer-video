@@ -13,16 +13,16 @@ A Claude Code skill that turns any topic into a short, studio-quality **explaine
 
 Four designed looks, each with its own type system for Hebrew and English, and your brand colours and logo: **Broadcast Set**, **Workbook**, **Swiss Poster**, **Blueprint**. [Hebrew previews](looks/looks-he.jpg). Specs in `references/looks/`.
 
-## What you need
+## At a glance
 
-| | |
-|---|---|
-| **ElevenLabs** (narration, music) | The official CLI: `npm i -g @elevenlabs/cli` then `elevenlabs auth login`. Or an `ELEVENLABS_API_KEY`. Music needs a paid plan. |
-| **Node.js 22** and **ffmpeg** | The doctor tells you how to install anything missing. HyperFrames runs through `npx`, nothing to install. |
-| **Invented presenter** (no HeyGen) | A free Gemini key (`GEMINI_API_KEY`, aistudio.google.com/apikey) for the picture and the checks, and a fal account for the lip-sync: the fal CLI (`irm https://genmedia.sh/install.ps1 \| iex` on Windows, `curl https://genmedia.sh/install -fsS \| bash` on Mac/Linux, then `genmedia setup`) plus `FAL_KEY`. |
-| **HeyGen** (optional) | To use your own avatar instead: the HeyGen CLI (`heygen auth login`) or `HEYGEN_API_KEY`. |
-| **brand-kit** (optional) | If you have the [brand-kit skill](https://github.com/guyaga/brand-kit), your brand is used automatically. If not, Claude asks for your colours and logo once. |
-| **Cost** (30 s video) | Narration about $0.05, music about $0.15, presenter picture $0.05, lip-sync $0.10 a second list price (≈ $3.40; some fal accounts pay less). HeyGen avatar instead: about $0.10 a second. No presenter: under $0.25. Rendering is free. You always see the price before anything is paid. |
+- **What it makes:** a 16:9 MP4 explainer, e-learning lesson or onboarding video in Hebrew or English, with narration, a presenter, word-timed titles and a music bed, plus a check sheet.
+- **Good for:** a 30 second onboarding video for a tool or product; a short e-learning lesson with a summary and a quiz; a "what is X" explainer for social; a narrated screen walkthrough of a real tool.
+- **Models and tools:** ElevenLabs Eleven v4 (narration with word timing) and ElevenLabs music, HyperFrames (render, through `npx`), ffmpeg. Presenter, optional: Nano Banana 3 picture plus Happy Wan lip-sync on fal, or your own HeyGen Avatar 6. Optional: Gemini check pass, brand-kit.
+- **What you need:** Node.js 22 and ffmpeg. ElevenLabs, CLI first: `npm i -g @elevenlabs/cli`, then `elevenlabs auth login`; or `ELEVENLABS_API_KEY` (music needs a paid plan). Invented presenter: a free `GEMINI_API_KEY` and fal (`irm https://genmedia.sh/install.ps1 | iex` on Windows, `curl https://genmedia.sh/install -fsS | bash` on Mac/Linux, then `genmedia setup`, or `FAL_KEY`). HeyGen avatar instead: `heygen auth login` or `HEYGEN_API_KEY`. `node setup.mjs` checks it all.
+- **Cost:** for 30 s: about $3.40 with the invented presenter (lip-sync $0.10 a second list price, plus narration about $0.05, music about $0.15, picture $0.05); about $0.10 a second with a HeyGen avatar; under $0.25 with no presenter. Rendering is free. You see the price before anything is paid.
+- **Time:** a 30 second video in roughly 20-40 minutes, including script approval, presenter lip-sync and the local render.
+- **Works with:** ai-voice-audio (narration), brand-kit, happy-wan, nano-banano-pro.
+- **Install:** Members: copy the install prompt from the skill's page at guyaga.club. Or by hand: `git clone https://github.com/guyaga/explainer-video ~/.claude/skills/explainer-video`
 
 ## Install
 
@@ -73,3 +73,7 @@ Format B, a narrated screen walkthrough of a real tool, is also included (see SK
 | Green edge around the presenter | The backdrop colour is sampled automatically; avoid green clothes in the presenter description. |
 
 MIT. By Guy Aga · [bestguy.ai](https://bestguy.ai)
+
+---
+
+Made by Guy Aga for **Sparta by Guyaga**, the Hebrew-first AI club at https://guyaga.club. Members get the step-by-step video for this skill, the courses, hourly AI news and the community.
